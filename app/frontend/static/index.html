@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Список задач</h1>
+
+    <form id="new-todo">
+      <input id="title" type="text" placeholder="Что нужно сделать?" maxlength="200" required>
+      <button type="submit">Добавить</button>
+    </form>
+
+    <ul id="todos"></ul>
+
+    <p id="error" class="error" hidden></p>
+
+    <footer>
+      Ответил бэкенд: <code id="backend-host">…</code>
+      (версия <code id="backend-version">…</code>)
+      <button id="refresh-info" type="button">обновить</button>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
