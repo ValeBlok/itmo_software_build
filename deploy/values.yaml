@@ -1,6 +1,6 @@
 image:
   registry: ghcr.io/valeblok
-  tag: "1.0.0"
+  tag: "1.0.1"
   pullPolicy: IfNotPresent
 
 # Если registry приватный — создай docker-registry Secret и укажи его имя:
