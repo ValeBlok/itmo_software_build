@@ -50,5 +50,5 @@ db:
 ingress:
   enabled: true
   className: nginx
-  host: app.local
+  host: project.vblok.ru
   annotations: {}
