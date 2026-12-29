@@ -68,6 +68,10 @@ write_files:
     KUBECONFIG=/etc/rancher/rke2/rke2.yaml
 - path: /etc/modules-load.d/xt_comment.conf
   content: xt_comment
+- path: /etc/rancher/rke2/monitoring-values.yaml
+  permissions: '0600'
+  content: |
+    ${indent(4, chomp(monitoring_values))}
 runcmd:
   # ставим последние обновления
   - dnf upgrade -y
@@ -94,7 +98,7 @@ runcmd:
   - curl -sfL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | sh -
   - helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
   - helm repo update
-  - helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --namespace monitoring --create-namespace
+  - helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --namespace monitoring --create-namespace --kubeconfig /etc/rancher/rke2/rke2.yaml --values /etc/rancher/rke2/monitoring-values.yaml
   - helm repo add fleet https://rancher.github.io/fleet-helm-charts/
   - helm repo update
   - helm upgrade --install fleet-crd fleet/fleet-crd -n cattle-fleet-system --create-namespace --wait

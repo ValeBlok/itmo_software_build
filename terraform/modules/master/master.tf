@@ -26,12 +26,13 @@ locals {
   tls_sans = concat(var.tls_sans, [openstack_networking_floatingip_v2.master.address])
 
   cloud_init = templatefile("${path.module}/${var.template_file}", {
-    internal_ip   = var.internal_ip
-    ssh_content   = var.ssh_content
-    cluster_token = var.cluster_token
-    tls_sans      = local.tls_sans
-    server_url    = var.server_url
-    rke2_version  = var.rke2_version
+    internal_ip       = var.internal_ip
+    ssh_content       = var.ssh_content
+    cluster_token     = var.cluster_token
+    tls_sans          = local.tls_sans
+    server_url        = var.server_url
+    rke2_version      = var.rke2_version
+    monitoring_values = var.monitoring_values
   })
 }
 

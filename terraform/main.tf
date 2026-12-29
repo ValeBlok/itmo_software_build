@@ -24,6 +24,7 @@ module "master-s1" {
   ssh_content           = file("${path.module}/ssh_keys.pub")
   cluster_token         = var.cluster_token
   tls_sans              = var.tls_sans
+  monitoring_values     = file("${path.module}/../monitoring/monitoring-values.yaml")
   server_url            = var.server_url
   rke2_version          = var.rke2_version
 

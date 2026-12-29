@@ -58,6 +58,10 @@ variable "rke2_version" {
   description = "Версия RKE2 для кластера"
   type        = string
 }
+variable "monitoring_values" {
+  description = "Содержимое Helm values для kube-prometheus-stack"
+  type        = string
+}
 # --------------------------------------------------------------------------
 # Уникальные переменные для мастер-узла кластера----------------------------
 variable "vm_name" {

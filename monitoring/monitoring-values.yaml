@@ -1,0 +1,31 @@
+grafana:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - grafana.vblok.ru
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.vblok.ru
+alertmanager:
+  alertmanagerSpec:
+    secrets:
+      - alertmanager-telegram
+
+  config:
+    route:
+      receiver: "null"
+      routes:
+        - receiver: telegram
+          matchers:
+            - 'notify="telegram"'
+
+    receivers:
+      - name: "null"
+      - name: telegram
+        telegram_configs:
+          - api_url: "https://telegram-api.veeroute.cloud"
+            bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
+            chat_id: 614516939
+            send_resolved: true
