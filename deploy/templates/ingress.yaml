@@ -27,4 +27,8 @@ spec:
       {{- with .Values.ingress.host }}
       host: {{ . | quote }}
       {{- end }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.host | quote }}
+      secretName: app-tls
 {{- end }}
