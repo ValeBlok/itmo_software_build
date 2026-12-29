@@ -1,0 +1,36 @@
+#cloud-config
+timezone: Europe/Moscow
+package_update: true
+package_upgrade: true
+manage_etc_hosts: true
+packages:
+  - epel-release
+  - elrepo-release
+  - glibc-langpack-en
+  - mc
+  - tar
+  - nfs-utils
+  - cryptsetup
+  - iscsi-initiator-utils
+  - kernel-modules-extra
+write_files:
+- path: /root/.ssh/authorized_keys
+  content: |
+    ${indent(4, ssh_content)}
+- path: /etc/rancher/rke2/config.yaml
+  content: |
+    server: ${server_url}
+    node-ip: ${internal_ip}
+    token: ${cluster_token}
+- path: /etc/modules-load.d/xt_comment.conf
+  content: xt_comment
+runcmd:
+  - sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/elrepo.repo
+  - dnf upgrade -y
+  - dnf install -y htop bind-utils net-tools
+  # включаем модуль ядра для работы сети
+  - modprobe xt_comment
+  - systemctl restart NetworkManager.service
+  - curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION=${rke2_version} INSTALL_RKE2_TYPE=agent sh -
+  - systemctl enable rke2-agent.service
+  - systemctl start rke2-agent.service

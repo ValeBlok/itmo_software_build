@@ -1,0 +1,44 @@
+#cloud-config
+timezone: Europe/Moscow
+package_update: true
+package_upgrade: true
+manage_etc_hosts: true
+packages:
+  - epel-release
+  - elrepo-release
+  - glibc-langpack-en
+  - mc
+  - tar
+  - kernel-modules-extra
+  # semanage — понадобится для SELinux-метки папки local-path-provisioner
+  - policycoreutils-python-utils
+write_files:
+- path: /root/.ssh/authorized_keys
+  content: |
+    ${indent(4, ssh_content)}
+- path: /etc/rancher/rke2/config.yaml
+  content: |
+    server: ${server_url}
+    node-ip: ${internal_ip}
+    token: ${cluster_token}
+- path: /etc/modules-load.d/xt_comment.conf
+  content: xt_comment
+runcmd:
+  - sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/elrepo.repo
+  # ставим последние обновления
+  - dnf upgrade -y
+  - dnf install -y htop bind-utils net-tools
+  # включаем модуль ядра для работы сети
+  - modprobe xt_comment
+  # перезагружаем менеджер сети после обновлений
+  - systemctl restart NetworkManager.service
+  # ставим агент rke2 (вместе с ним ставятся SELinux-политики для контейнеров)
+  - curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION=${rke2_version} INSTALL_RKE2_TYPE=agent sh -
+  # готовим папку для томов local-path-provisioner (сам provisioner ставится позже в кластер).
+  # Метка container_file_t нужна, иначе SELinux не даст контейнерам писать в неё
+  - mkdir -p /opt/local-path-provisioner
+  - semanage fcontext -a -t container_file_t "/opt/local-path-provisioner(/.*)?"
+  - restorecon -Rv /opt/local-path-provisioner
+  # подключаемся к мастеру
+  - systemctl enable rke2-agent.service
+  - systemctl start rke2-agent.service
