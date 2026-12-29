@@ -91,5 +91,11 @@ runcmd:
   - curl -L --fail --remote-name-all https://github.com/cilium/cilium-cli/releases/download/$${CILIUM_CLI_VERSION}/cilium-linux-$${CLI_ARCH}.tar.gz{,.sha256sum}
   - sha256sum --check cilium-linux-$${CLI_ARCH}.tar.gz.sha256sum
   - tar xzvfC cilium-linux-$${CLI_ARCH}.tar.gz /usr/local/bin
-  # ставим менеджер для выписывания https сертификатов
-  # - kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.19.2/cert-manager.yaml
+  - curl -sfL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | sh -
+  - helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+  - helm repo update
+  - helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --namespace monitoring --create-namespace
+  - helm repo add fleet https://rancher.github.io/fleet-helm-charts/
+  - helm repo update
+  - helm upgrade --install fleet-crd fleet/fleet-crd -n cattle-fleet-system --create-namespace --wait
+  - helm upgrade --install fleet fleet/fleet -n cattle-fleet-system --wait
