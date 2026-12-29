@@ -2,5 +2,3 @@ defaultNamespace: app
 
 helm:
   releaseName: app
-  valuesFiles:
-    - values.yaml
