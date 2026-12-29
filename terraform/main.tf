@@ -6,7 +6,7 @@ resource "openstack_compute_servergroup_v2" "server-group" {
 }
 
 module "master-s1" {
-  source = "./master"
+  source = "./modules/master"
 
   vm_name             = "${var.cluster_name}-s1"
   internal_ip         = "10.10.0.11"
@@ -37,7 +37,7 @@ module "master-s1" {
 # }
 
 module "worker-s1" {
-  source = "./proxy"
+  source = "./modules/proxy"
 
   vm_name             = "${var.cluster_name}-a1"
   internal_ip         = "10.10.0.12"
