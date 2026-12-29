@@ -1,4 +1,4 @@
-# PostgreSQL как StatefulSet: у пода стабильное имя и свой постоянный диск (PVC)
+# PostgreSQL как StatefulSet: одна реплика, данные в папке на воркере
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -17,6 +17,8 @@ spec:
       labels:
         {{- include "app.selectorLabels" (dict "root" . "component" "db") | nindent 8 }}
     spec:
+      nodeSelector:
+        {{- toYaml .Values.db.nodeSelector | nindent 8 }}
       containers:
         - name: postgres
           image: "{{ .Values.db.image.repository }}:{{ .Values.db.image.tag }}"
@@ -37,7 +39,6 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.db.existingSecret }}
                   key: password
-            # Подпапка внутри тома: на некоторых дисках в корне есть lost+found, и initdb падает
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           readinessProbe:
@@ -54,22 +55,8 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
-      {{- if not .Values.db.persistence.enabled }}
-      # Без persistence данные живут, пока жив под (для экспериментов)
       volumes:
         - name: data
-          emptyDir: {}
-      {{- end }}
-  {{- if .Values.db.persistence.enabled }}
-  volumeClaimTemplates:
-    - metadata:
-        name: data
-      spec:
-        accessModes: ["ReadWriteOnce"]
-        {{- with .Values.db.persistence.storageClass }}
-        storageClassName: {{ . }}
-        {{- end }}
-        resources:
-          requests:
-            storage: {{ .Values.db.persistence.size }}
-  {{- end }}
+          hostPath:
+            path: {{ .Values.db.hostPath | quote }}
+            type: Directory

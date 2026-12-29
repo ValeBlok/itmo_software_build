@@ -35,15 +35,11 @@ db:
     repository: postgres
     tag: "16-alpine"
   name: app
-  # Имя Secret с логином и паролем БД (ключи: username, password).
-  # Secret НЕ создаётся чартом — его нужно создать вручную, чтобы пароль не попадал в git.
+  # создать вручную
   existingSecret: app-db
-  persistence:
-    enabled: true
-    size: 1Gi
-    # Пусто = StorageClass по умолчанию. В чистом RKE2 его НЕТ — нужно поставить
-    # например local-path-provisioner или Longhorn (см. README.md).
-    storageClass: ""
+  hostPath: /opt/app-postgres
+  nodeSelector:
+    kubernetes.io/hostname: app-a1
   resources:
     requests:
       cpu: 50m
@@ -53,8 +49,6 @@ db:
 
 ingress:
   enabled: true
-  # В RKE2 по умолчанию стоит ingress-nginx (класс "nginx"). В новых версиях может быть traefik —
-  # проверь: kubectl get ingressclass
   className: nginx
   host: app.local
   annotations: {}
