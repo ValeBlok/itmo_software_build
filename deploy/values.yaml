@@ -1,5 +1,5 @@
 image:
-  registry: docker.io/valyadocker
+  registry: ghcr.io/valeblok
   tag: "1.0.0"
   pullPolicy: IfNotPresent
 
@@ -10,7 +10,7 @@ imagePullSecrets: []
 
 backend:
   image:
-    repository: app-backend
+    repository: itmo_software_build-app-backend
   replicas: 2
   resources:
     requests:
@@ -21,7 +21,7 @@ backend:
 
 frontend:
   image:
-    repository: app-frontend
+    repository: itmo_software_build-app-frontend
   replicas: 2
   resources:
     requests:

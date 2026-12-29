@@ -1,0 +1,119 @@
+name: Build and publish images
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v[0-9]*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.component }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend]
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Determine image name and tag
+        id: image
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-app-${COMPONENT}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo 'Release tags must use vMAJOR.MINOR.PATCH' >&2
+              exit 1
+            fi
+            tag="${GITHUB_REF_NAME#v}"
+          else
+            tag="sha-${GITHUB_SHA}"
+          fi
+          printf 'reference=%s:%s\n' "$image" "$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app/${{ matrix.component }}
+          push: true
+          tags: ${{ steps.image.outputs.reference }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+  promote:
+    name: Update release version for Fleet
+    if: github.ref_type == 'tag'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: promote-main
+      cancel-in-progress: false
+
+    steps:
+      - name: Check out the branch watched by Fleet
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update image tag and push to main
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python3 - "$version" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          version = sys.argv[1]
+          path = Path('deploy/values.yaml')
+          values = path.read_text(encoding='utf-8')
+          image = re.search(r'^image:[^\n]*\n((?:^[ \t]+[^\n]*\n)*)', values, re.MULTILINE)
+          if image is None:
+              sys.exit('Missing top-level image block in deploy/values.yaml')
+
+          tags = list(re.finditer(r'^(  tag:[ \t]*)([^#\n]*?)([ \t]*(?:#.*)?)$', image[1], re.MULTILINE))
+          if len(tags) != 1:
+              sys.exit('Expected exactly one image.tag in deploy/values.yaml')
+
+          tag = tags[0]
+          current = tag[2].strip().strip('\'"')
+          if re.fullmatch(r'\d+\.\d+\.\d+', current):
+              if tuple(map(int, version.split('.'))) <= tuple(map(int, current.split('.'))):
+                  print(f'Skipping {version}: main already specifies {current}')
+                  sys.exit(0)
+
+          start = image.start(1) + tag.start(2)
+          end = image.start(1) + tag.end(2)
+          path.write_text(values[:start] + f'"{version}"' + values[end:], encoding='utf-8')
+          PY
+
+          if git diff --quiet -- deploy/values.yaml; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add deploy/values.yaml
+          git commit -m "deploy: release $version"
+          git push origin HEAD:main
